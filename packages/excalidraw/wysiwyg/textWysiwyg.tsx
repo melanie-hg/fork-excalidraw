@@ -1250,6 +1250,7 @@ export const textWysiwyg = ({
     editorBox?.style.removeProperty("right");
 
     editable.remove();
+    mathSymbolsBar.remove();
   };
 
   const bindBlurEvent = (event?: MouseEvent) => {
@@ -1536,6 +1537,68 @@ export const textWysiwyg = ({
   });
   ownerWindow.addEventListener("beforeunload", handleSubmit);
   editorBox!.appendChild(editable);
+
+  // math symbols bar: one click inserts the symbol at the caret
+  const mathSymbolsBar = ownerDocument.createElement("div");
+  mathSymbolsBar.className = "excalidraw-math-symbols-bar";
+  Object.assign(mathSymbolsBar.style, {
+    position: "absolute",
+    top: "4.5rem",
+    left: "50%",
+    transform: "translateX(-50%)",
+    zIndex: "10",
+    display: "flex",
+    gap: "4px",
+    padding: "4px",
+    borderRadius: "8px",
+    background: "var(--island-bg-color, #fff)",
+    boxShadow: "var(--shadow-island, 0 1px 5px rgba(0,0,0,.2))",
+  });
+  for (const symbol of [
+    "ε",
+    "δ",
+    "λ",
+    "σ",
+    "√",
+    "∞",
+    "≥",
+    "≤",
+    "∑",
+    "≠",
+    "π",
+    "±",
+  ]) {
+    const button = ownerDocument.createElement("button");
+    button.type = "button";
+    button.textContent = symbol;
+    button.title = `Insérer ${symbol}`;
+    Object.assign(button.style, {
+      minWidth: "2.25rem",
+      height: "2.25rem",
+      fontSize: "1.25rem",
+      border: "none",
+      borderRadius: "6px",
+      cursor: "pointer",
+      background: "var(--button-gray-1, #eee)",
+      color: "var(--text-primary-color, #000)",
+    });
+    // keep the focus (and the caret) in the text being edited
+    button.onmousedown = (event) => event.preventDefault();
+    button.onpointerdown = (event) => event.stopPropagation();
+    button.onclick = (event) => {
+      event.preventDefault();
+      editable.focus({ preventScroll: true });
+      editable.setRangeText(
+        symbol,
+        editable.selectionStart,
+        editable.selectionEnd,
+        "end",
+      );
+      editable.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    mathSymbolsBar.appendChild(button);
+  }
+  (excalidrawContainer ?? ownerDocument.body).appendChild(mathSymbolsBar);
 
   return handleSubmit;
 };
